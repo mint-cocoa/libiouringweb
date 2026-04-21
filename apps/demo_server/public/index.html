@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>liburingweb demo server</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f4ef;
+        --panel: #fffdf7;
+        --ink: #1e272c;
+        --muted: #64707a;
+        --line: #ddd5c7;
+        --accent: #005cc5;
+        --accent-soft: #dce9fb;
+        --success: #0f8b63;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+        background: linear-gradient(135deg, #f7f2e7, #eef4fb);
+        color: var(--ink);
+      }
+
+      .shell {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+      }
+
+      .hero {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        align-items: end;
+        margin-bottom: 24px;
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.4rem);
+        letter-spacing: -0.04em;
+      }
+
+      .hero p {
+        max-width: 720px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.75);
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 20px;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        box-shadow: 0 14px 40px rgba(41, 61, 90, 0.08);
+      }
+
+      .panel section {
+        padding: 20px;
+        border-bottom: 1px solid rgba(221, 213, 199, 0.7);
+      }
+
+      .panel section:last-child { border-bottom: 0; }
+
+      h2, h3 { margin: 0 0 12px; }
+      h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+      h3 { font-size: 1.2rem; }
+
+      .stack { display: grid; gap: 12px; }
+      input, textarea, button, select {
+        width: 100%;
+        font: inherit;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        padding: 12px 14px;
+        background: white;
+      }
+
+      textarea { min-height: 92px; resize: vertical; }
+
+      button {
+        cursor: pointer;
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+
+      button.secondary {
+        background: white;
+        color: var(--ink);
+        border-color: var(--line);
+      }
+
+      .workspace-list button {
+        text-align: left;
+        background: white;
+        color: var(--ink);
+      }
+
+      .workspace-list button.active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .workspace-meta {
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .main {
+        display: grid;
+        gap: 20px;
+      }
+
+      .content-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      li {
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(221, 213, 199, 0.65);
+      }
+
+      li:last-child { border-bottom: 0; }
+
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .notice {
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: #fff4d9;
+        color: #7c5b05;
+        font-size: 0.9rem;
+      }
+
+      .ok { color: var(--success); }
+      .muted { color: var(--muted); }
+      .hidden { display: none; }
+
+      @media (max-width: 920px) {
+        .grid,
+        .content-grid,
+        .hero {
+          grid-template-columns: 1fr;
+          display: grid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="hero">
+        <div>
+          <div class="badge">liburingweb demo server</div>
+          <h1>C++ web framework demo app</h1>
+          <p>
+            This mini web app runs directly on top of <code>liburingweb</code>:
+            static files, JWT cookie auth, in-memory API routes, and workspace-scoped
+            WebSocket updates in one process.
+          </p>
+        </div>
+        <div class="badge" id="connectionBadge">WebSocket offline</div>
+      </div>
+
+      <div class="grid">
+        <aside class="panel">
+          <section>
+            <h2>Session</h2>
+            <div id="authNotice" class="notice">Login with <strong>demo / password</strong>.</div>
+            <div class="stack" style="margin-top: 12px">
+              <input id="username" value="demo" placeholder="username" />
+              <input id="password" type="password" value="password" placeholder="password" />
+              <button id="loginButton">Login</button>
+              <button id="logoutButton" class="secondary">Logout</button>
+            </div>
+          </section>
+
+          <section>
+            <h2>Workspace</h2>
+            <div class="stack">
+              <input id="workspaceName" placeholder="New workspace name" />
+              <input id="workspaceDesc" placeholder="Description" />
+              <button id="createWorkspace">Create workspace</button>
+            </div>
+          </section>
+
+          <section>
+            <h2>Workspaces</h2>
+            <div class="workspace-list stack" id="workspaceList"></div>
+          </section>
+        </aside>
+
+        <main class="main">
+          <div class="panel">
+            <section>
+              <h3 id="workspaceTitle">Select a workspace</h3>
+              <div id="workspaceSummary" class="muted">Authenticate first, then pick a workspace.</div>
+            </section>
+          </div>
+
+          <div class="content-grid">
+            <section class="panel">
+              <section>
+                <h2>Documents</h2>
+                <div class="stack">
+                  <input id="documentTitle" placeholder="Document title" />
+                  <textarea id="documentBody" placeholder="Document body"></textarea>
+                  <button id="createDocument">Create document</button>
+                </div>
+              </section>
+              <section>
+                <ul id="documents"></ul>
+              </section>
+            </section>
+
+            <section class="panel">
+              <section>
+                <h2>Messages</h2>
+                <div class="stack">
+                  <textarea id="messageText" placeholder="Send a message to this workspace"></textarea>
+                  <button id="sendMessage">Send message</button>
+                </div>
+              </section>
+              <section>
+                <ul id="messages"></ul>
+              </section>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      const state = {
+        user: null,
+        workspaces: [],
+        activeWorkspace: null,
+        ws: null,
+      };
+
+      const authNotice = document.getElementById("authNotice");
+      const connectionBadge = document.getElementById("connectionBadge");
+      const workspaceList = document.getElementById("workspaceList");
+      const workspaceTitle = document.getElementById("workspaceTitle");
+      const workspaceSummary = document.getElementById("workspaceSummary");
+      const documentsList = document.getElementById("documents");
+      const messagesList = document.getElementById("messages");
+
+      async function request(path, options = {}) {
+        const response = await fetch(path, {
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {}),
+          },
+          ...options,
+        });
+        if (response.status === 204) {
+          return null;
+        }
+        const text = await response.text();
+        let body = null;
+        try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+        if (!response.ok) {
+          throw new Error(body?.error || text || `HTTP ${response.status}`);
+        }
+        return body;
+      }
+
+      function renderWorkspaces() {
+        workspaceList.innerHTML = "";
+        if (!state.workspaces.length) {
+          workspaceList.innerHTML = '<div class="muted">No workspaces yet.</div>';
+          return;
+        }
+
+        state.workspaces.forEach((workspace) => {
+          const button = document.createElement("button");
+          button.className = workspace.id === state.activeWorkspace?.id ? "active" : "";
+          button.innerHTML = `
+            <strong>${workspace.name}</strong>
+            <div class="workspace-meta">${workspace.document_count} documents · ${workspace.message_count} messages</div>
+          `;
+          button.onclick = () => selectWorkspace(workspace.id);
+          workspaceList.appendChild(button);
+        });
+      }
+
+      function renderWorkspaceDetail(workspace) {
+        state.activeWorkspace = workspace;
+        workspaceTitle.textContent = workspace.name;
+        workspaceSummary.textContent = workspace.description || "No description";
+
+        documentsList.innerHTML = "";
+        workspace.documents.forEach((document) => {
+          const item = document.createElement("li");
+          item.innerHTML = `
+            <div class="meta"><span>#${document.id}</span><span>${new Date(document.created_at_ms).toLocaleTimeString()}</span></div>
+            <strong>${document.title}</strong>
+            <div class="muted">${document.body || "No body"}</div>
+          `;
+          documentsList.appendChild(item);
+        });
+        if (!workspace.documents.length) {
+          documentsList.innerHTML = '<li class="muted">No documents yet.</li>';
+        }
+
+        messagesList.innerHTML = "";
+        workspace.messages.forEach((message) => appendMessage(message));
+      }
+
+      function appendMessage(message) {
+        const item = document.createElement("li");
+        item.innerHTML = `
+          <div class="meta"><span>${message.author_id}</span><span>${new Date(message.timestamp_ms).toLocaleTimeString()}</span></div>
+          <div>${message.text}</div>
+        `;
+        messagesList.prepend(item);
+      }
+
+      function setConnectionState(text, ok = false) {
+        connectionBadge.textContent = text;
+        connectionBadge.classList.toggle("ok", ok);
+      }
+
+      async function refreshSession() {
+        try {
+          state.user = await request("/auth/me", { headers: {} });
+          authNotice.innerHTML = `Authenticated as <strong>${state.user.name}</strong>`;
+          authNotice.className = "notice ok";
+          await loadWorkspaces();
+        } catch {
+          state.user = null;
+          state.workspaces = [];
+          state.activeWorkspace = null;
+          renderWorkspaces();
+          workspaceTitle.textContent = "Select a workspace";
+          workspaceSummary.textContent = "Authenticate first, then pick a workspace.";
+          documentsList.innerHTML = "";
+          messagesList.innerHTML = "";
+          authNotice.innerHTML = 'Login with <strong>demo / password</strong>.';
+          authNotice.className = "notice";
+          disconnectSocket();
+        }
+      }
+
+      async function loadWorkspaces() {
+        state.workspaces = await request("/api/workspaces");
+        renderWorkspaces();
+        if (!state.activeWorkspace && state.workspaces.length) {
+          await selectWorkspace(state.workspaces[0].id);
+        }
+      }
+
+      async function selectWorkspace(id) {
+        const detail = await request(`/api/workspaces/${id}`);
+        renderWorkspaceDetail(detail);
+        renderWorkspaces();
+        connectSocket(id);
+      }
+
+      function disconnectSocket() {
+        if (state.ws) {
+          state.ws.close();
+          state.ws = null;
+        }
+        setConnectionState("WebSocket offline");
+      }
+
+      function connectSocket(workspaceId) {
+        disconnectSocket();
+        const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        const socket = new WebSocket(`${protocol}//${location.host}/ws/workspaces/${workspaceId}`);
+        state.ws = socket;
+
+        socket.onopen = () => setConnectionState("WebSocket connected", true);
+        socket.onclose = () => setConnectionState("WebSocket offline");
+        socket.onerror = () => setConnectionState("WebSocket error");
+        socket.onmessage = (event) => {
+          const payload = JSON.parse(event.data);
+          if (payload.type === "message_created") {
+            appendMessage(payload.payload);
+          } else if (payload.type === "document_created" && state.activeWorkspace) {
+            state.activeWorkspace.documents.push(payload.payload);
+            renderWorkspaceDetail(state.activeWorkspace);
+          }
+        };
+      }
+
+      document.getElementById("loginButton").onclick = async () => {
+        const username = document.getElementById("username").value;
+        const password = document.getElementById("password").value;
+        await request("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ username, password }),
+        });
+        await refreshSession();
+      };
+
+      document.getElementById("logoutButton").onclick = async () => {
+        await request("/auth/logout", { method: "POST", headers: {} });
+        await refreshSession();
+      };
+
+      document.getElementById("createWorkspace").onclick = async () => {
+        const name = document.getElementById("workspaceName").value.trim();
+        const description = document.getElementById("workspaceDesc").value.trim();
+        if (!name) return;
+        await request("/api/workspaces", {
+          method: "POST",
+          body: JSON.stringify({ name, description }),
+        });
+        document.getElementById("workspaceName").value = "";
+        document.getElementById("workspaceDesc").value = "";
+        await loadWorkspaces();
+      };
+
+      document.getElementById("createDocument").onclick = async () => {
+        if (!state.activeWorkspace) return;
+        const title = document.getElementById("documentTitle").value.trim();
+        const body = document.getElementById("documentBody").value.trim();
+        if (!title) return;
+        await request(`/api/workspaces/${state.activeWorkspace.id}/documents`, {
+          method: "POST",
+          body: JSON.stringify({ title, body }),
+        });
+        document.getElementById("documentTitle").value = "";
+        document.getElementById("documentBody").value = "";
+        await selectWorkspace(state.activeWorkspace.id);
+      };
+
+      document.getElementById("sendMessage").onclick = async () => {
+        if (!state.activeWorkspace) return;
+        const text = document.getElementById("messageText").value.trim();
+        if (!text) return;
+        await request(`/api/workspaces/${state.activeWorkspace.id}/messages`, {
+          method: "POST",
+          body: JSON.stringify({ text }),
+        });
+        document.getElementById("messageText").value = "";
+      };
+
+      refreshSession().catch((error) => {
+        authNotice.textContent = error.message;
+      });
+    </script>
+  </body>
+</html>

@@ -130,6 +130,10 @@ add_executable(test_web_server_signal web/test_web_server_signal.cpp)
 target_link_libraries(test_web_server_signal PRIVATE ServerWeb GTest::gtest_main)
 add_test(NAME test_web_server_signal COMMAND test_web_server_signal)
 
+add_executable(test_web_server_global_middleware web/test_web_server_global_middleware.cpp)
+target_link_libraries(test_web_server_global_middleware PRIVATE ServerWeb GTest::gtest_main)
+add_test(NAME test_web_server_global_middleware COMMAND test_web_server_global_middleware)
+
 add_executable(test_ws_frame_parser_limits web/test_ws_frame_parser_limits.cpp)
 target_link_libraries(test_ws_frame_parser_limits PRIVATE ServerWeb GTest::gtest_main)
 add_test(NAME test_ws_frame_parser_limits COMMAND test_ws_frame_parser_limits)

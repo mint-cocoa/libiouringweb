@@ -12,6 +12,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <span>
 #include <string>
@@ -20,12 +21,14 @@
 namespace serverweb {
 
 class Router;
+struct RequestContext;
+using RequestDispatcher = std::function<void(RequestContext&)>;
 
 class HttpSession : public servercore::io::Session {
 public:
     HttpSession(int fd, servercore::ring::IoRing& ring,
                 servercore::buffer::BufferPool& pool,
-                const Router& router,
+                RequestDispatcher dispatcher,
                 std::uint32_t send_queue_max_pending = 4096,
                 HttpParserOptions parser_options = {},
                 std::chrono::milliseconds request_timeout = {});
@@ -72,7 +75,7 @@ private:
     servercore::buffer::SendBufferRef BuildWsFrame(
         ws::WsOpcode opcode, std::span<const std::uint8_t> payload);
 
-    const Router& router_;
+    RequestDispatcher dispatcher_;
     HttpParser parser_;
     servercore::buffer::RecvBuffer recv_buf_;
     std::chrono::steady_clock::time_point last_activity_;

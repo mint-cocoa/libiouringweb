@@ -186,6 +186,7 @@ if(BUILD_EXAMPLES)
 endif()
 
 option(LIBURINGWEB_BUILD_TESTS "Build tests" ON)
+option(BUILD_DEMO_APPS "Build demo applications" OFF)
 if(LIBURINGWEB_BUILD_TESTS)
     enable_testing()
 
@@ -197,6 +198,10 @@ if(LIBURINGWEB_BUILD_TESTS)
     FetchContent_MakeAvailable(googletest)
 
     add_subdirectory(tests)
+endif()
+
+if(BUILD_DEMO_APPS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/apps/CMakeLists.txt")
+    add_subdirectory(apps)
 endif()
 
 install(

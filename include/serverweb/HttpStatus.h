@@ -18,6 +18,7 @@ enum class HttpStatus : std::uint16_t {
     kNotFound            = 404,
     kMethodNotAllowed    = 405,
     kRequestTimeout      = 408,
+    kGone                = 410,
     kPayloadTooLarge     = 413,
     kUriTooLong          = 414,
     kRequestHeaderFieldsTooLarge = 431,
@@ -41,6 +42,7 @@ inline std::string_view HttpStatusToString(HttpStatus status) {
         case HttpStatus::kNotFound:            return "Not Found";
         case HttpStatus::kMethodNotAllowed:    return "Method Not Allowed";
         case HttpStatus::kRequestTimeout:      return "Request Timeout";
+        case HttpStatus::kGone:                return "Gone";
         case HttpStatus::kPayloadTooLarge:     return "Payload Too Large";
         case HttpStatus::kUriTooLong:          return "URI Too Long";
         case HttpStatus::kRequestHeaderFieldsTooLarge: return "Request Header Fields Too Large";
