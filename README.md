@@ -41,6 +41,7 @@ Public headers are available under:
 ## Start here
 
 - Getting started: `docs/getting-started.md`
+- API reference: `docs/api-reference.md`
 - Framework guide: `docs/framework-guide.md`
 - Runtime architecture: `docs/runtime-architecture.md`
 - HTTP contract: `docs/http-framework-contract.md`

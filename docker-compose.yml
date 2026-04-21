@@ -1,0 +1,144 @@
+x-shared-service: &libiouring_service
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: libiouringweb-demo:latest
+  privileged: true
+  restart: unless-stopped
+
+services:
+  identity:
+    <<: *libiouring_service
+    container_name: libiouringweb-identity
+    command: ["/app/build-demo/bin/identity_service"]
+    environment:
+      - IDENTITY_PORT=18081
+      - EVENT_BUS_HOST=event_bus
+      - EVENT_BUS_PORT=18084
+      - JWT_SECRET=demo-shared-secret
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "wget -q --spider --timeout=2 http://127.0.0.1:18081/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "18081:18081"
+
+  state_store:
+    <<: *libiouring_service
+    container_name: libiouringweb-state-store
+    command: ["/app/build-demo/bin/state_store_service"]
+    environment:
+      - STATE_STORE_PORT=18083
+      - EVENT_BUS_HOST=event_bus
+      - EVENT_BUS_PORT=18084
+    depends_on:
+      event_bus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "wget -q --spider --timeout=2 http://127.0.0.1:18083/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "18083:18083"
+
+  event_bus:
+    <<: *libiouring_service
+    container_name: libiouringweb-event-bus
+    command: ["/app/build-demo/bin/event_bus_service"]
+    environment:
+      - EVENT_BUS_PORT=18084
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "wget -q --spider --timeout=2 http://127.0.0.1:18084/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "18084:18084"
+
+  app_api:
+    <<: *libiouring_service
+    container_name: libiouringweb-app-api
+    command: ["/app/build-demo/bin/app_api_service"]
+    environment:
+      - APP_API_PORT=18082
+      - STATE_STORE_HOST=state_store
+      - STATE_STORE_PORT=18083
+      - REALTIME_GATEWAY_HOST=realtime_gateway
+      - REALTIME_GATEWAY_PORT=18085
+      - EVENT_BUS_HOST=event_bus
+      - EVENT_BUS_PORT=18084
+      - JWT_SECRET=demo-shared-secret
+    depends_on:
+      event_bus:
+        condition: service_healthy
+      state_store:
+        condition: service_healthy
+      realtime_gateway:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "wget -q --spider --timeout=2 http://127.0.0.1:18082/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "18082:18082"
+
+  realtime_gateway:
+    <<: *libiouring_service
+    container_name: libiouringweb-realtime
+    command: ["/app/build-demo/bin/realtime_gateway_service"]
+    environment:
+      - REALTIME_GATEWAY_PORT=18085
+      - EVENT_BUS_HOST=event_bus
+      - EVENT_BUS_PORT=18084
+    depends_on:
+      event_bus:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "wget -q --spider --timeout=2 http://127.0.0.1:18085/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "18085:18085"
+
+  edge:
+    <<: *libiouring_service
+    container_name: libiouringweb-edge
+    command: ["/app/build-demo/bin/edge_service"]
+    environment:
+      - EDGE_PORT=18080
+      - IDENTITY_HOST=identity
+      - APP_API_HOST=app_api
+      - REALTIME_GATEWAY_HOST=realtime_gateway
+      - EVENT_BUS_HOST=event_bus
+      - IDENTITY_PORT=18081
+      - APP_API_PORT=18082
+      - REALTIME_GATEWAY_PORT=18085
+      - EVENT_BUS_PORT=18084
+    depends_on:
+      identity:
+        condition: service_healthy
+      app_api:
+        condition: service_started
+      realtime_gateway:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "wget -q --spider --timeout=2 http://127.0.0.1:18080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "18080:18080"
+
+  dozzle:
+    image: amir20/dozzle:latest
+    container_name: libiouringweb-dozzle
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: ["--addr", "0.0.0.0:8080"]
+    ports:
+      - "9999:8080"
+    restart: unless-stopped

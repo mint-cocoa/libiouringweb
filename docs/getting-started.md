@@ -93,6 +93,7 @@ cmake --build build-examples --target hello_http rest_json static_files sse webs
 
 ## Where to go next
 
+- Demo API reference: `docs/api-reference.md`
 - Architecture and runtime notes: `docs/runtime-architecture.md`
 - API and behavior contract: `docs/http-framework-contract.md`
 - Framework guide: `docs/framework-guide.md`

@@ -1,0 +1,1949 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ServerWeb</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root {
+      --bg: #f4efe8;
+      --panel: #ffffff;
+      --panel-soft: #fbf8f4;
+      --line: #e8dfd3;
+      --line-strong: #d9c7b0;
+      --text: #1f1b16;
+      --muted: #74685a;
+      --accent: #b95a33;
+      --accent-soft: #fbefe8;
+      --ok: #1f8b57;
+      --warn: #c57a09;
+      --err: #b5452d;
+      --info: #276aa4;
+      --shadow: 0 10px 30px rgba(54, 42, 27, 0.08);
+      --sidebar-w: 248px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: linear-gradient(180deg, #f7f2eb 0%, #f4efe8 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    #app { min-height: 100vh; }
+
+    .login-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+
+    .login-card {
+      width: min(420px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 30px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .brand-mark {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .login-card h1 {
+      margin: 0 0 6px;
+      font-size: 32px;
+      letter-spacing: -0.03em;
+    }
+
+    .login-copy {
+      margin: 0 0 22px;
+      color: var(--muted);
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--line-strong);
+      box-shadow: 0 0 0 4px rgba(185, 90, 51, 0.08);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 0;
+      font-weight: 700;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost { background: #fff; border: 1px solid var(--line); color: var(--text); }
+    .btn-block { width: 100%; }
+    .btn-sm { padding: 8px 12px; font-size: 13px; }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: currentColor;
+      border-radius: 999px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .status-line {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .tone-ok { color: var(--ok); }
+    .tone-info { color: var(--info); }
+    .tone-warn { color: var(--warn); }
+    .tone-error { color: var(--err); }
+    .tone-muted { color: var(--muted); }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      background: rgba(255,255,255,0.72);
+      backdrop-filter: blur(10px);
+      border-right: 1px solid var(--line);
+    }
+
+    .sidebar-brand {
+      padding: 8px 10px 4px;
+    }
+
+    .sidebar-brand h2 {
+      margin: 0;
+      font-size: 32px;
+      letter-spacing: -0.05em;
+    }
+
+    .sidebar-brand p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 8px;
+    }
+
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .nav-item:hover {
+      background: #fff;
+      border-color: var(--line);
+    }
+
+    .nav-item.active {
+      background: #fff;
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .nav-icon {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #d6c4ad;
+      flex: 0 0 auto;
+    }
+
+    .nav-item.active .nav-icon {
+      background: var(--accent);
+    }
+
+    .nav-badge {
+      min-width: 28px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--panel-soft);
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .status-card,
+    .user-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .status-row + .status-row {
+      margin-top: 10px;
+    }
+
+    .status-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #c4b39f;
+    }
+
+    .dot.ok { background: var(--ok); }
+    .dot.info { background: var(--info); }
+    .dot.warn { background: var(--warn); }
+    .dot.error { background: var(--err); }
+    .dot.muted { background: #c4b39f; }
+
+    .user-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), #d78945);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+    }
+
+    .user-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .user-meta strong,
+    .user-meta span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .user-meta span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .main-shell {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 18px 22px;
+      background: rgba(244,239,232,0.85);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      box-shadow: var(--shadow);
+    }
+
+    .chip-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .chip strong {
+      font-size: 13px;
+    }
+
+    .page-shell {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .page-shell.architecture {
+      grid-template-columns: minmax(0, 1.6fr) minmax(380px, 0.9fr);
+      align-items: start;
+    }
+
+    .page-column {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .card-title h1,
+    .card-title h2,
+    .card-title h3,
+    .card-title h4 {
+      margin: 0;
+      letter-spacing: -0.03em;
+    }
+
+    .card-title h1 { font-size: 28px; }
+    .card-title h2,
+    .card-title h3,
+    .card-title h4 { font-size: 22px; }
+
+    .card-body {
+      padding: 18px 20px 20px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-box {
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+
+    .summary-box span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+    }
+
+    .summary-box strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 30px;
+      letter-spacing: -0.05em;
+    }
+
+    .split-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 0.9fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .inline-form .field {
+      margin: 0;
+      flex: 1 1 220px;
+    }
+
+    .workspace-hub {
+      display: grid;
+      gap: 16px;
+    }
+
+    .workspace-page,
+    .workspace-overview,
+    .workspace-detail-shell,
+    .workspace-tab-shell,
+    .chat-side {
+      display: grid;
+      gap: 16px;
+    }
+
+    .workspace-home-hero,
+    .workspace-create-panel,
+    .workspace-selection-card,
+    .workspace-detail-hero,
+    .workspace-panel {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(180deg, #fff, #fcfaf7);
+      box-shadow: var(--shadow);
+    }
+
+    .workspace-home-hero,
+    .workspace-selection-card {
+      padding: 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .workspace-home-copy,
+    .workspace-selection-copy,
+    .workspace-panel-title,
+    .workspace-detail-copy {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .workspace-home-copy {
+      max-width: 680px;
+    }
+
+    .workspace-home-copy h3,
+    .workspace-selection-copy h3,
+    .workspace-detail-copy h3,
+    .workspace-list-head h3,
+    .workspace-panel-title h4 {
+      margin: 0;
+      letter-spacing: -0.04em;
+    }
+
+    .workspace-home-copy h3,
+    .workspace-detail-copy h3 {
+      font-size: 34px;
+    }
+
+    .workspace-selection-copy h3 {
+      font-size: 24px;
+    }
+
+    .workspace-panel-title h4 {
+      font-size: 20px;
+    }
+
+    .workspace-home-copy p {
+      margin: 0;
+    }
+
+    .workspace-home-actions,
+    .workspace-selection-actions,
+    .workspace-detail-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .workspace-home-actions,
+    .workspace-selection-actions {
+      align-self: center;
+    }
+
+    .workspace-home-stats,
+    .workspace-selection-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .workspace-create-panel,
+    .workspace-panel,
+    .workspace-detail-hero {
+      padding: 18px;
+    }
+
+    .workspace-list-head,
+    .workspace-panel-head,
+    .workspace-detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .workspace-card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .workspace-card-grid .list-card {
+      cursor: pointer;
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .workspace-card-grid .actions {
+      margin-top: auto;
+      align-items: center;
+    }
+
+    .workspace-detail-hero {
+      display: grid;
+      gap: 18px;
+    }
+
+    .workspace-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .workspace-stat {
+      min-height: 98px;
+    }
+
+    .workspace-panel {
+      display: grid;
+      gap: 16px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.35fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .hub-main {
+      display: grid;
+      gap: 16px;
+    }
+
+    .workspace-headline {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 999px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .section-tab {
+      border: 0;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .section-tab.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    .section-shell {
+      display: grid;
+      gap: 14px;
+    }
+
+    .section-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 0.86fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .stack-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .chat-feed {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel-soft);
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+      min-height: 320px;
+      max-height: 420px;
+      overflow: auto;
+    }
+
+    .chat-bubble {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      display: grid;
+      gap: 5px;
+    }
+
+    .file-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .file-row {
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .file-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .detail-empty {
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+    }
+
+    .collapse-toggle {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 0;
+    }
+
+    .list-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .list-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel-soft);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .list-card:hover {
+      border-color: var(--line-strong);
+      background: #fff;
+    }
+
+    .list-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .list-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .list-title {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .meta,
+    .muted,
+    .feed-copy,
+    .mono {
+      color: var(--muted);
+    }
+
+    .mono {
+      font-family: "SFMono-Regular", "Consolas", monospace;
+      font-size: 12px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .pill.ok { color: var(--ok); border-color: rgba(31,139,87,0.24); background: rgba(31,139,87,0.08); }
+    .pill.info { color: var(--info); border-color: rgba(39,106,164,0.24); background: rgba(39,106,164,0.08); }
+    .pill.warn { color: var(--warn); border-color: rgba(197,122,9,0.24); background: rgba(197,122,9,0.08); }
+    .pill.error { color: var(--err); border-color: rgba(181,69,45,0.24); background: rgba(181,69,45,0.08); }
+
+    .empty {
+      padding: 28px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 18px;
+      color: var(--muted);
+      text-align: center;
+      background: var(--panel-soft);
+    }
+
+    .doc-preview,
+    .payload,
+    .log-feed {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel-soft);
+    }
+
+    .doc-preview,
+    .payload {
+      padding: 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.7;
+    }
+
+    .log-feed {
+      max-height: 360px;
+      overflow: auto;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .feed-item {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .feed-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .feed-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 700;
+    }
+
+    .arch-shell {
+      display: grid;
+      gap: 14px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+    }
+
+    .arch-board {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 12px;
+      background: linear-gradient(180deg, #fff, #fcfaf7);
+      overflow: auto;
+    }
+
+    .map-stage {
+      position: relative;
+      width: 1120px;
+      height: 760px;
+    }
+
+    .map-svg {
+      position: absolute;
+      inset: 0;
+      width: 1120px;
+      height: 760px;
+    }
+
+    .map-edge {
+      fill: none;
+      stroke: rgba(116, 104, 90, 0.22);
+      stroke-width: 3;
+      stroke-linecap: round;
+      transition: stroke 0.16s ease, stroke-width 0.16s ease;
+    }
+
+    .map-edge.active {
+      stroke: var(--accent);
+      stroke-width: 5;
+    }
+
+    .map-edge.live {
+      stroke: var(--info);
+      stroke-width: 4;
+      stroke-dasharray: 7 8;
+    }
+
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      min-width: 152px;
+      max-width: 186px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      text-align: left;
+      box-shadow: var(--shadow);
+    }
+
+    .node.active {
+      border-color: color-mix(in srgb, var(--node-color) 44%, white);
+      box-shadow: 0 12px 24px color-mix(in srgb, var(--node-color) 16%, transparent);
+    }
+
+    .node.live {
+      outline: 3px solid rgba(39,106,164,0.1);
+    }
+
+    .node.logical {
+      border-style: dashed;
+    }
+
+    .node.runtime {
+      background: #f6f1e9;
+    }
+
+    .node span {
+      display: block;
+    }
+
+    .node-layer {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .node-label {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .node-desc {
+      display: none;
+    }
+
+    .request-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .request-box {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel-soft);
+      padding: 16px;
+    }
+
+    .request-box h4 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 10px;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .timeline-item {
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #fff;
+      display: grid;
+      gap: 6px;
+      font-family: "SFMono-Regular", "Consolas", monospace;
+      font-size: 12px;
+    }
+
+    .recent-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .recent-item {
+      width: 100%;
+      text-align: left;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel-soft);
+      display: grid;
+      gap: 6px;
+    }
+
+    .recent-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .iframe-wrap {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 720px;
+      background: #fff;
+    }
+
+    .iframe-wrap iframe {
+      width: 100%;
+      height: 720px;
+      border: 0;
+      display: block;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      display: grid;
+      gap: 10px;
+      z-index: 40;
+    }
+
+    .toast {
+      min-width: 220px;
+      max-width: 320px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      color: #fff;
+      box-shadow: 0 12px 24px rgba(38, 28, 18, 0.18);
+      font-weight: 700;
+    }
+
+    .toast.ok { background: var(--ok); }
+    .toast.err { background: var(--err); }
+    .toast.info { background: var(--accent); }
+
+    @media (max-width: 1200px) {
+      .page-shell.architecture {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .summary-grid,
+      .split-2,
+      .hub-grid,
+      .section-grid,
+      .workspace-card-grid,
+      .workspace-stat-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div v-if="!state.isAuthenticated" class="login-shell">
+      <section class="login-card">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <span>ServerWeb</span>
+        </div>
+        <h1>로그인</h1>
+        <p class="login-copy">Demo workspace에 접속합니다.</p>
+
+        <div class="field">
+          <label>Username</label>
+          <input v-model="loginUser" type="text" placeholder="demo" autocomplete="username" @keyup.enter="login" />
+        </div>
+
+        <div class="field">
+          <label>Password</label>
+          <input v-model="loginPass" type="password" placeholder="password" autocomplete="current-password" @keyup.enter="login" />
+        </div>
+
+        <button class="btn btn-primary btn-block" @click="login" :disabled="loggingIn">
+          <span v-if="loggingIn" class="spinner"></span>
+          <span>{{ loggingIn ? '로그인 중...' : '로그인' }}</span>
+        </button>
+
+        <div v-if="authMsg.text" class="status-line" :class="'tone-' + (authMsg.cls === 'err' ? 'error' : authMsg.cls)">
+          {{ authMsg.text }}
+        </div>
+      </section>
+    </div>
+
+    <div v-else class="app-shell">
+      <aside class="sidebar">
+        <section class="sidebar-brand">
+          <h2>SW</h2>
+          <p>ServerWeb</p>
+        </section>
+
+        <nav class="nav">
+          <button class="nav-item" :class="{ active: page === 'workspaces' }" @click="navigate('workspaces')">
+            <span class="nav-left">
+              <span class="nav-icon"></span>
+              <span>워크스페이스</span>
+            </span>
+            <span class="nav-badge">{{ state.workspaces.length }}</span>
+          </button>
+
+          <button class="nav-item" :class="{ active: page === 'documents' }" @click="navigate('documents')">
+            <span class="nav-left">
+              <span class="nav-icon"></span>
+              <span>문서</span>
+            </span>
+            <span class="nav-badge">{{ state.documents.length }}</span>
+          </button>
+
+          <button class="nav-item" :class="{ active: page === 'compose' }" @click="navigate('compose')">
+            <span class="nav-left">
+              <span class="nav-icon"></span>
+              <span>메시지</span>
+            </span>
+            <span class="nav-badge">{{ sentHistory.length }}</span>
+          </button>
+
+          <button class="nav-item" :class="{ active: page === 'architecture' }" @click="navigate('architecture')">
+            <span class="nav-left">
+              <span class="nav-icon"></span>
+              <span>아키텍처</span>
+            </span>
+            <span class="nav-badge">{{ requestFlows.length }}</span>
+          </button>
+
+          <button class="nav-item" :class="{ active: page === 'operations' }" @click="navigate('operations')">
+            <span class="nav-left">
+              <span class="nav-icon"></span>
+              <span>운영 로그</span>
+            </span>
+            <span class="nav-badge">{{ connectionCount }}</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <section class="status-card">
+            <div class="status-row">
+              <span class="status-label"><span class="dot" :class="transportTone(httpStatus)"></span>HTTP</span>
+              <span :class="'tone-' + transportTone(httpStatus)">{{ httpStatus }}</span>
+            </div>
+            <div class="status-row">
+              <span class="status-label"><span class="dot" :class="transportTone(wsStatus)"></span>WS</span>
+              <span :class="'tone-' + transportTone(wsStatus)">{{ wsStatus }}</span>
+            </div>
+          </section>
+
+          <section class="user-card">
+            <div class="user-row">
+              <div class="user-avatar">{{ userInitial }}</div>
+              <div class="user-meta">
+                <strong>{{ state.user?.name || 'Demo User' }}</strong>
+                <span>{{ state.user?.email || 'demo@example.com' }}</span>
+              </div>
+              <button class="btn btn-ghost btn-sm" @click="logout">로그아웃</button>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <section class="main-shell">
+        <header class="topbar">
+          <div class="chip">
+            <span class="chip-label">사용자</span>
+            <strong>{{ state.user?.name || 'Demo User' }}</strong>
+          </div>
+          <div class="chip">
+            <span class="chip-label">선택 워크스페이스</span>
+            <strong>{{ selectedWsName }}</strong>
+          </div>
+          <div class="chip">
+            <span class="chip-label">선택 문서</span>
+            <strong>{{ selectedDocName }}</strong>
+          </div>
+          <div class="chip">
+            <span class="chip-label">HTTP</span>
+            <strong :class="'tone-' + transportTone(httpStatus)">{{ httpStatus }}</strong>
+          </div>
+          <div class="chip">
+            <span class="chip-label">WS</span>
+            <strong :class="'tone-' + transportTone(wsStatus)">{{ wsStatus }}</strong>
+          </div>
+          <div class="chip">
+            <span class="chip-label">연결 수</span>
+            <strong>{{ connectionCount }}</strong>
+          </div>
+        </header>
+
+        <main class="page-shell" :class="{ architecture: page === 'architecture' }">
+          <section class="page-column">
+            <section class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <h1>{{ page === 'workspaces' ? '워크스페이스' : page === 'documents' ? '문서' : page === 'compose' ? '메시지' : page === 'architecture' ? '아키텍처' : '운영 로그' }}</h1>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button v-if="page === 'workspaces'" class="btn btn-ghost btn-sm" @click="refreshWorkspaceSurface" :disabled="loadingWs">상태 새로고침</button>
+                  <button v-else-if="page !== 'operations'" class="btn btn-ghost btn-sm" @click="refreshEvents(true)">이벤트 새로고침</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="summary-grid">
+                  <div v-for="item in topSummary" :key="item.label" class="summary-box">
+                    <span>{{ item.label }}</span>
+                    <strong>{{ item.value }}</strong>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <template v-if="page === 'workspaces'">
+              <section class="card">
+                <div class="card-head">
+                  <div class="card-title">
+                    <h2>{{ workspaceView === 'home' ? '워크스페이스 홈' : '워크스페이스 작업' }}</h2>
+                  </div>
+                  <button class="btn btn-ghost btn-sm" @click="loadWorkspaces(state.selectedWorkspaceId || null)" :disabled="loadingWs">
+                    <span v-if="loadingWs" class="spinner" style="color:var(--accent);border-color:rgba(185,90,51,0.24);"></span>
+                    <span>{{ loadingWs ? '불러오는 중' : workspaceView === 'home' ? '목록 새로고침' : '상세 새로고침' }}</span>
+                  </button>
+                </div>
+                <div class="card-body">
+                  <div class="workspace-page">
+                    <template v-if="workspaceView === 'home'">
+                      <section class="workspace-overview">
+                        <div class="workspace-home-hero">
+                          <div class="workspace-home-copy">
+                            <span class="eyebrow">워크스페이스 홈</span>
+                            <h3>워크스페이스를 고르고, 들어가서 작업하세요.</h3>
+                            <p class="muted">생성, 선택, 삭제는 홈에서 하고 채팅, 파일, 문서 작업은 상세 화면에서 이어가도록 흐름을 분리했습니다.</p>
+                            <div class="workspace-home-stats">
+                              <span v-for="item in topSummary" :key="item.label" class="pill">{{ item.label }} {{ item.value }}</span>
+                            </div>
+                          </div>
+                          <div class="workspace-home-actions">
+                            <button class="btn btn-primary" @click="toggleWorkspaceCreate()">
+                              {{ showWorkspaceCreate ? '입력 닫기' : '새 워크스페이스' }}
+                            </button>
+                            <button class="btn btn-ghost" @click="openWorkspace(selectedWorkspace && selectedWorkspace.id)" :disabled="!selectedWorkspace">
+                              선택한 워크스페이스 열기
+                            </button>
+                          </div>
+                        </div>
+
+                        <section v-if="showWorkspaceCreate" class="workspace-create-panel">
+                          <div class="workspace-panel-head">
+                            <div class="workspace-panel-title">
+                              <h4>새 워크스페이스 만들기</h4>
+                              <div class="muted">이름과 설명을 입력하면 생성 후 바로 상세 작업 화면으로 이동합니다.</div>
+                            </div>
+                            <button class="btn btn-ghost btn-sm" @click="toggleWorkspaceCreate(false)">취소</button>
+                          </div>
+                          <div class="inline-form">
+                            <div class="field">
+                              <label>워크스페이스 이름</label>
+                              <input v-model="newWorkspaceName" type="text" placeholder="Team Alpha" @keyup="onWorkspaceCreateKeyup" />
+                            </div>
+                            <div class="field">
+                              <label>설명</label>
+                              <input v-model="newWorkspaceDescription" type="text" placeholder="프로젝트 목적이나 팀 설명" @keyup="onWorkspaceCreateKeyup" />
+                            </div>
+                            <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+                              <button class="btn btn-primary" @click="createWorkspace" :disabled="creatingWorkspace">
+                                <span v-if="creatingWorkspace" class="spinner"></span>
+                                <span>{{ creatingWorkspace ? '생성 중...' : '워크스페이스 생성' }}</span>
+                              </button>
+                            </div>
+                          </div>
+                        </section>
+
+                        <section v-if="selectedWorkspace" class="workspace-selection-card">
+                          <div class="workspace-selection-copy">
+                            <span class="pill ok">현재 선택됨</span>
+                            <h3>{{ workspaceLabel(selectedWorkspace) }}</h3>
+                            <div class="muted">{{ selectedWorkspace.description || '설명이 없습니다.' }}</div>
+                            <div class="workspace-selection-meta">
+                              <span class="pill">{{ selectedWorkspace.document_count ?? (selectedWorkspace.documents ? selectedWorkspace.documents.length : 0) }}개 문서</span>
+                              <span class="pill">{{ selectedWorkspace.file_count ?? (selectedWorkspace.files ? selectedWorkspace.files.length : 0) }}개 파일</span>
+                              <span class="pill">workspace_id={{ selectedWorkspace.id }}</span>
+                            </div>
+                          </div>
+                          <div class="workspace-selection-actions">
+                            <button class="btn btn-primary" @click="openWorkspace(selectedWorkspace.id)">열기</button>
+                            <button class="btn btn-ghost" @click="deleteSelectedWorkspace" :disabled="deletingWorkspace">
+                              {{ deletingWorkspace ? '삭제 중...' : '워크스페이스 삭제' }}
+                            </button>
+                          </div>
+                        </section>
+
+                        <div class="workspace-list-head">
+                          <div>
+                            <h3>워크스페이스 목록</h3>
+                            <div class="muted">카드로 선택한 뒤 상세 화면에서 채팅, 문서, 파일 작업을 진행할 수 있습니다.</div>
+                          </div>
+                          <button class="btn btn-ghost btn-sm" @click="loadWorkspaces(state.selectedWorkspaceId || null)" :disabled="loadingWs">
+                            {{ loadingWs ? '불러오는 중...' : '목록 새로고침' }}
+                          </button>
+                        </div>
+
+                        <div v-if="!state.workspaces.length" class="empty">워크스페이스가 없습니다. 새 워크스페이스를 만들어 시작해보세요.</div>
+                        <div v-else class="workspace-card-grid">
+                          <article
+                            v-for="ws in state.workspaces"
+                            :key="ws.id"
+                            class="list-card"
+                            :class="{ selected: state.selectedWorkspaceId === ws.id }"
+                            @click="selectWorkspace(ws.id)"
+                          >
+                            <div class="list-head">
+                              <div>
+                                <h3 class="list-title">{{ workspaceLabel(ws) }}</h3>
+                                <div class="mono">workspace_id={{ ws.id }}</div>
+                              </div>
+                              <span class="pill" :class="state.selectedWorkspaceId === ws.id ? 'ok' : 'info'">
+                                {{ state.selectedWorkspaceId === ws.id ? '선택됨' : '선택 가능' }}
+                              </span>
+                            </div>
+                            <div class="muted">{{ ws.description || '설명이 없습니다.' }}</div>
+                            <div class="actions">
+                              <span class="pill">{{ ws.document_count ?? (ws.documents ? ws.documents.length : 0) }}개 문서</span>
+                              <span class="pill">{{ ws.file_count ?? (ws.files ? ws.files.length : 0) }}개 파일</span>
+                              <button class="btn btn-primary btn-sm" @click.stop="openWorkspace(ws.id)">열기</button>
+                              <button class="btn btn-ghost btn-sm" @click.stop="selectWorkspace(ws.id)">선택</button>
+                            </div>
+                          </article>
+                        </div>
+                      </section>
+                    </template>
+
+                    <template v-else>
+                      <div class="workspace-detail-shell">
+                        <div class="workspace-detail-toolbar">
+                          <button class="btn btn-ghost btn-sm" @click="goWorkspaceHome">목록으로 돌아가기</button>
+                          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button class="btn btn-ghost btn-sm" @click="loadWorkspaces(state.selectedWorkspaceId || null)" :disabled="loadingWs">
+                              {{ loadingWs ? '불러오는 중...' : '상세 새로고침' }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm" @click="deleteSelectedWorkspace" :disabled="deletingWorkspace || !selectedWorkspace">
+                              {{ deletingWorkspace ? '삭제 중...' : '워크스페이스 삭제' }}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div v-if="!selectedWorkspace" class="empty">워크스페이스를 먼저 선택한 뒤 열어주세요.</div>
+                        <template v-else>
+                          <section class="workspace-detail-hero">
+                            <div class="workspace-detail-header">
+                              <div class="workspace-detail-copy">
+                                <span class="pill ok">현재 작업 중</span>
+                                <div class="mono">workspace_id={{ selectedWorkspace.id }}</div>
+                                <h3>{{ workspaceLabel(selectedWorkspace) }}</h3>
+                                <div class="muted">{{ selectedWorkspace.description || '설명이 없습니다.' }}</div>
+                              </div>
+                              <div class="section-tabs">
+                                <button class="section-tab" :class="{ active: workspaceSection === 'chat' }" @click="workspaceSection = 'chat'">채팅</button>
+                                <button class="section-tab" :class="{ active: workspaceSection === 'files' }" @click="workspaceSection = 'files'">파일</button>
+                                <button class="section-tab" :class="{ active: workspaceSection === 'documents' }" @click="workspaceSection = 'documents'">문서</button>
+                              </div>
+                            </div>
+
+                            <div class="workspace-stat-grid">
+                              <div v-for="item in workspaceHeroStats" :key="item.label" class="summary-box workspace-stat">
+                                <span>{{ item.label }}</span>
+                                <strong>{{ item.value }}</strong>
+                              </div>
+                            </div>
+                          </section>
+
+                          <section v-if="workspaceSection === 'chat'" class="workspace-panel">
+                            <div class="workspace-panel-head">
+                              <div class="workspace-panel-title">
+                                <h4>채팅</h4>
+                                <div class="muted">문서를 고르고 메시지를 보내면 같은 워크스페이스 맥락에서 대화를 이어갈 수 있습니다.</div>
+                              </div>
+                            </div>
+                            <div class="section-grid">
+                              <div class="chat-feed">
+                                <div v-if="!workspaceChatFeed.length" class="empty detail-empty">아직 대화가 없습니다. 아래 입력창에서 첫 메시지를 보내보세요.</div>
+                                <article v-for="(message, index) in workspaceChatFeed" :key="message.requestId || index" class="chat-bubble">
+                                  <div class="feed-head">
+                                    <strong>{{ message.actor }}</strong>
+                                    <span class="mono">{{ message.time }}</span>
+                                  </div>
+                                  <div>{{ message.payload?.message || message.text }}</div>
+                                  <div class="feed-copy">document={{ message.documentId || '—' }}</div>
+                                </article>
+                              </div>
+
+                              <div class="chat-side">
+                                <div class="field">
+                                  <label>문서 선택</label>
+                                  <select v-model="composeDocId">
+                                    <option value="">선택하세요</option>
+                                    <option v-for="doc in composeDocList" :key="doc.id" :value="doc.id">
+                                      {{ documentLabel(doc) }}
+                                    </option>
+                                  </select>
+                                </div>
+                                <div class="field">
+                                  <label>메시지</label>
+                                  <textarea v-model="composeMsg" placeholder="팀원에게 보낼 메시지를 입력하세요."></textarea>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                  <button class="btn btn-primary" @click="sendMessage" :disabled="sending || !canSend">
+                                    <span v-if="sending" class="spinner"></span>
+                                    <span>{{ sending ? '전송 중...' : '보내기' }}</span>
+                                  </button>
+                                  <button class="btn btn-ghost" @click="clearCompose">입력 초기화</button>
+                                </div>
+                                <div v-if="sendResult.text" class="status-line" :class="'tone-' + (sendResult.cls === 'err' ? 'error' : sendResult.cls)">
+                                  {{ sendResult.text }}
+                                </div>
+                              </div>
+                            </div>
+                          </section>
+
+                          <section v-else-if="workspaceSection === 'files'" class="workspace-panel">
+                            <div class="workspace-panel-head">
+                              <div class="workspace-panel-title">
+                                <h4>공유 파일</h4>
+                                <div class="muted">팀에서 함께 참고할 파일 메타데이터를 관리합니다.</div>
+                              </div>
+                              <label class="btn btn-primary btn-sm">
+                                <input type="file" multiple hidden @change="uploadWorkspaceFiles" />
+                                <span>{{ uploadingFiles ? '업로드 중...' : '파일 업로드' }}</span>
+                              </label>
+                            </div>
+                            <div class="file-list">
+                              <div v-if="!selectedWorkspaceFiles.length" class="empty">아직 업로드된 파일이 없습니다. 공유할 파일을 추가해보세요.</div>
+                              <article v-for="file in selectedWorkspaceFiles" :key="file.id" class="file-row">
+                                <div>
+                                  <strong>{{ file.name }}</strong>
+                                  <div class="file-meta">
+                                    <span>{{ file.mime_type || 'application/octet-stream' }}</span>
+                                    <span>{{ formatBytes(file.size) }}</span>
+                                  </div>
+                                </div>
+                                <span class="pill info">shared</span>
+                              </article>
+                            </div>
+                          </section>
+
+                          <section v-else class="workspace-panel">
+                            <div class="workspace-panel-head">
+                              <div class="workspace-panel-title">
+                                <h4>문서</h4>
+                                <div class="muted">문서를 보고 선택하거나, 새 문서를 추가한 뒤 채팅과 연결할 수 있습니다.</div>
+                              </div>
+                            </div>
+                            <div class="section-grid">
+                              <div style="display:grid;gap:12px;">
+                                <div class="list-grid">
+                                  <article
+                                    v-for="doc in state.documents"
+                                    :key="doc.id"
+                                    class="list-card"
+                                    :class="{ selected: state.selectedDocumentId === doc.id }"
+                                    @click="selectDocument(doc.id)"
+                                  >
+                                    <div class="list-head">
+                                      <div>
+                                        <h3 class="list-title">{{ documentLabel(doc) }}</h3>
+                                        <div class="mono">document_id={{ doc.id }}</div>
+                                      </div>
+                                      <span class="pill" :class="state.selectedDocumentId === doc.id ? 'ok' : 'info'">
+                                        {{ state.selectedDocumentId === doc.id ? '열림' : '선택' }}
+                                      </span>
+                                    </div>
+                                    <div class="actions">
+                                      <button class="btn btn-ghost btn-sm" @click.stop="goCompose(doc)">채팅으로 보내기</button>
+                                    </div>
+                                  </article>
+                                  <div v-if="!state.documents.length" class="empty">아직 문서가 없습니다. 새 문서를 추가해보세요.</div>
+                                </div>
+                              </div>
+
+                              <div style="display:grid;gap:14px;">
+                                <div class="field">
+                                  <label>문서 제목</label>
+                                  <input v-model="newDocumentTitle" type="text" placeholder="Sprint Notes" @keyup="onWorkspaceDocumentKeyup" />
+                                </div>
+                                <div class="field">
+                                  <label>본문</label>
+                                  <textarea v-model="newDocumentBody" placeholder="문서 내용을 입력하거나 파일로 업로드하세요."></textarea>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                  <button class="btn btn-primary" @click="createWorkspaceDocument" :disabled="creatingDocument">
+                                    <span v-if="creatingDocument" class="spinner"></span>
+                                    <span>{{ creatingDocument ? '저장 중...' : '문서 추가' }}</span>
+                                  </button>
+                                  <label class="btn btn-ghost">
+                                    <input type="file" accept=".txt,.md,.json,.csv" hidden @change="uploadDocumentFile" />
+                                    <span>파일 업로드</span>
+                                  </label>
+                                </div>
+                                <div class="doc-preview">
+                                  <div class="mono" style="margin-bottom:8px;">{{ selectedDocumentMeta }}</div>
+                                  <h3 style="margin:0 0 12px;font-size:24px;letter-spacing:-0.03em;">{{ selectedDocName }}</h3>
+                                  <div>{{ selectedDocBody }}</div>
+                                </div>
+                              </div>
+                            </div>
+                          </section>
+                        </template>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </section>
+            </template>
+
+            <template v-else-if="page === 'documents'">
+              <section class="card">
+                <div class="card-head">
+                  <div class="card-title">
+                    <h2>문서</h2>
+                    <span class="pill">{{ selectedWsName }}</span>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div v-if="!state.selectedWorkspaceId" class="empty">워크스페이스를 먼저 선택하세요.</div>
+                  <div v-else class="split-2">
+                    <div>
+                      <div v-if="loadingDocuments" class="empty">문서 로딩 중...</div>
+                      <div v-else-if="!state.documents.length" class="empty">문서가 없습니다.</div>
+                      <div v-else class="list-grid">
+                        <article
+                          v-for="doc in state.documents"
+                          :key="doc.id"
+                          class="list-card"
+                          :class="{ selected: state.selectedDocumentId === doc.id }"
+                          @click="selectDocument(doc.id)"
+                        >
+                          <div class="list-head">
+                            <div>
+                              <h3 class="list-title">{{ documentLabel(doc) }}</h3>
+                              <div class="mono">document_id={{ doc.id }}</div>
+                            </div>
+                            <span class="pill" :class="state.selectedDocumentId === doc.id ? 'ok' : 'info'">
+                              {{ state.selectedDocumentId === doc.id ? '열림' : '선택' }}
+                            </span>
+                          </div>
+                          <div class="muted">{{ (doc.body || doc.content || '').slice(0, 100) || '본문 미리보기 없음' }}</div>
+                          <div class="actions">
+                            <button class="btn btn-ghost btn-sm" @click.stop="goCompose(doc)">메시지 전송</button>
+                          </div>
+                        </article>
+                      </div>
+                    </div>
+
+                    <div class="doc-preview">
+                      <div class="mono" style="margin-bottom:8px;">{{ selectedDocumentMeta }}</div>
+                      <h3 style="margin:0 0 12px;font-size:24px;letter-spacing:-0.03em;">{{ selectedDocName }}</h3>
+                      <div>{{ selectedDocBody }}</div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </template>
+
+            <template v-else-if="page === 'compose'">
+              <section class="card">
+                <div class="card-head">
+                  <div class="card-title">
+                    <h2>메시지 전송</h2>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="split-2">
+                    <div>
+                      <div class="field">
+                        <label>Workspace</label>
+                        <select v-model="composeWsId" @change="onWsChange">
+                          <option value="">선택하세요</option>
+                          <option v-for="ws in state.workspaces" :key="ws.id" :value="ws.id">
+                            {{ workspaceLabel(ws) }}
+                          </option>
+                        </select>
+                      </div>
+
+                      <div class="field">
+                        <label>Document</label>
+                        <select v-model="composeDocId">
+                          <option value="">선택하세요</option>
+                          <option v-for="doc in composeDocList" :key="doc.id" :value="doc.id">
+                            {{ documentLabel(doc) }}
+                          </option>
+                        </select>
+                      </div>
+
+                      <div class="field">
+                        <label>Message</label>
+                        <textarea v-model="composeMsg" placeholder="메시지를 입력하세요."></textarea>
+                      </div>
+
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-primary" @click="sendMessage" :disabled="sending || !canSend">
+                          <span v-if="sending" class="spinner"></span>
+                          <span>{{ sending ? '전송 중...' : '전송' }}</span>
+                        </button>
+                        <button class="btn btn-ghost" @click="clearCompose">초기화</button>
+                      </div>
+
+                      <div v-if="sendResult.text" class="status-line" :class="'tone-' + (sendResult.cls === 'err' ? 'error' : sendResult.cls)">
+                        {{ sendResult.text }}
+                      </div>
+                    </div>
+
+                    <div style="display:grid;gap:16px;">
+                      <div class="payload">{
+  "workspace_id": "{{ composeWsId || '...' }}",
+  "document_id": "{{ composeDocId || '...' }}",
+  "message": "{{ composeMsg || '...' }}"
+}</div>
+
+                      <div class="log-feed" style="max-height:320px;">
+                        <div v-if="!sentHistory.length" class="empty">전송 이력이 없습니다.</div>
+                        <article v-for="(entry, index) in sentHistory" :key="index" class="feed-item">
+                          <div class="feed-head">
+                            <strong>{{ entry.time }}</strong>
+                            <span class="pill" :class="entry.ok ? 'ok' : 'error'">{{ entry.ok ? '성공' : '실패' }}</span>
+                          </div>
+                          <div class="feed-copy">workspace={{ entry.wsId }} · document={{ entry.docId }}</div>
+                          <div>{{ entry.msg }}</div>
+                        </article>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </template>
+
+            <template v-else-if="page === 'architecture'">
+              <section class="card">
+                <div class="card-head">
+                  <div class="card-title">
+                    <h2>Live Map</h2>
+                  </div>
+                  <button v-if="flowPinned" class="btn btn-ghost btn-sm" @click="followLatest">최신 추적</button>
+                </div>
+                <div class="card-body">
+                  <div class="arch-shell">
+                    <div class="legend">
+                      <div v-for="legend in boardLegend" :key="legend.label" class="legend-chip">
+                        <span class="legend-dot" :style="{ background: legend.color }"></span>
+                        <span>{{ legend.label }}</span>
+                      </div>
+                    </div>
+
+                    <div class="arch-board">
+                      <div class="map-stage">
+                        <svg class="map-svg" viewBox="0 0 1120 760" xmlns="http://www.w3.org/2000/svg">
+                          <line
+                            v-for="edge in ARCH_EDGES"
+                            :key="edge.id"
+                            class="map-edge"
+                            :class="{ active: boardState.activeEdges.has(edge.id), live: boardState.liveEdges.has(edge.id) }"
+                            :x1="edge.x1"
+                            :y1="edge.y1"
+                            :x2="edge.x2"
+                            :y2="edge.y2"
+                          />
+                        </svg>
+
+                        <button
+                          v-for="node in ARCH_NODES"
+                          :key="node.id"
+                          class="node"
+                          :class="{
+                            active: boardState.activeNodes.has(node.id),
+                            live: boardState.liveNodes.has(node.id),
+                            logical: node.id === 'ui_state',
+                            runtime: node.layer === 'runtime'
+                          }"
+                          :title="node.desc"
+                          :style="{ left: node.x + 'px', top: node.y + 'px', '--node-color': nodeTone(node.layer) }"
+                        >
+                          <span class="node-layer">{{ node.layer }}</span>
+                          <span class="node-label">{{ node.label }}</span>
+                          <span class="node-desc">{{ node.desc }}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="payload">{{ latestFlowPath }}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="card-head">
+                  <div class="card-title">
+                    <h2>서비스 이벤트</h2>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="log-feed">
+                    <div v-if="!rawEvents.length" class="empty">이벤트가 없습니다.</div>
+                    <article v-for="(event, index) in rawEvents" :key="index" class="feed-item">
+                      <div class="feed-head">
+                        <div class="feed-title">
+                          <span :style="serviceTone(event.service)">{{ event.service || 'unknown' }}</span>
+                          <span class="pill" :class="statusTone(event.status)">{{ event.status || '—' }}</span>
+                        </div>
+                        <span class="mono">{{ fmtTime(event.timestamp_ms) }}</span>
+                      </div>
+                      <div class="feed-copy">{{ event.action || event.event }} · {{ event.method || 'GET' }} {{ event.path || '—' }}</div>
+                    </article>
+                  </div>
+                </div>
+              </section>
+            </template>
+
+            <template v-else>
+              <section class="card">
+                <div class="card-head">
+                  <div class="card-title">
+                    <h2>Dozzle</h2>
+                  </div>
+                  <a class="btn btn-ghost btn-sm" :href="dozzleUrl" target="_blank" rel="noreferrer">새 탭</a>
+                </div>
+                <div class="card-body">
+                  <div class="iframe-wrap">
+                    <iframe :src="dozzleUrl" title="Dozzle Logs"></iframe>
+                  </div>
+                </div>
+              </section>
+            </template>
+          </section>
+
+          <aside v-if="page === 'architecture'" class="page-column">
+            <section class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <h3>Active Request</h3>
+                </div>
+                <button class="collapse-toggle" @click="togglePanel('active')">
+                  {{ activeRequestOpen ? '접기' : '펼치기' }}
+                </button>
+              </div>
+              <div v-show="activeRequestOpen" class="card-body">
+                <div v-if="!selectedFlow" class="empty">선택된 요청이 없습니다.</div>
+                <div v-else class="request-panel">
+                  <div class="request-box">
+                    <h4>{{ selectedFlow.title }}</h4>
+                    <div class="mono">request_id={{ selectedFlow.requestId }}</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                      <span class="pill" :class="selectedFlow.transport === 'ws' ? 'info' : 'ok'">{{ selectedFlow.transport }}</span>
+                      <span class="pill">{{ selectedFlow.method }}</span>
+                      <span class="pill">{{ selectedFlow.route }}</span>
+                    </div>
+                  </div>
+
+                  <div class="timeline">
+                    <article v-for="(event, index) in selectedFlow.events" :key="index" class="timeline-item">
+                      <div>{{ fmtTime(event.timestamp_ms) }} · {{ event.service }}</div>
+                      <div>{{ event.action || event.event }}</div>
+                      <div>{{ event.from || '—' }} -> {{ event.to || '—' }}</div>
+                    </article>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <h3>Recent Requests</h3>
+                </div>
+                <button class="collapse-toggle" @click="togglePanel('recent')">
+                  {{ recentRequestsOpen ? '접기' : '펼치기' }}
+                </button>
+              </div>
+              <div v-show="recentRequestsOpen" class="card-body">
+                <div v-if="!requestFlows.length" class="empty">요청 흐름이 없습니다.</div>
+                <div v-else class="recent-list">
+                  <button
+                    v-for="flow in requestFlows.slice(0, 12)"
+                    :key="flow.id"
+                    class="recent-item"
+                    :class="{ active: selectedFlow && selectedFlow.id === flow.id }"
+                    @click="selectFlow(flow.id)"
+                  >
+                    <div class="feed-head">
+                      <strong>{{ flow.title }}</strong>
+                      <span class="pill" :class="flow.transport === 'ws' ? 'info' : 'ok'">{{ flow.transport }}</span>
+                    </div>
+                    <div class="feed-copy">{{ flow.method }} {{ flow.route }}</div>
+                    <div class="mono">{{ shortId(flow.requestId) }}</div>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <h3>WS</h3>
+                </div>
+                <button class="collapse-toggle" @click="togglePanel('ws')">
+                  {{ wsFeedOpen ? '접기' : '펼치기' }}
+                </button>
+              </div>
+              <div v-show="wsFeedOpen" class="card-body">
+                <div v-if="!wsMessages.length" class="empty">메시지가 없습니다.</div>
+                <div v-else class="log-feed">
+                  <article v-for="(message, index) in wsMessages" :key="index" class="feed-item">
+                    <div class="feed-head">
+                      <strong>{{ message.time }}</strong>
+                      <span class="pill" :class="message.type === 'in' ? 'info' : 'warn'">{{ message.type }}</span>
+                    </div>
+                    <div>{{ message.text }}</div>
+                  </article>
+                </div>
+              </div>
+            </section>
+          </aside>
+        </main>
+      </section>
+    </div>
+
+    <div class="toast-wrap">
+      <div v-for="toast in toasts" :key="toast.id" class="toast" :class="toast.cls === 'err' ? 'err' : toast.cls">
+        {{ toast.text }}
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
