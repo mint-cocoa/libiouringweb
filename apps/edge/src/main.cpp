@@ -1,4 +1,6 @@
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 
 #include <libiouring_server/http/StaticFiles.h>
 #include <libiouring_server/http/WebServer.h>
@@ -86,6 +88,46 @@ public:
     }
 };
 
+// Serves index.html for SPA client-side routes that have no static file.
+// Must be registered AFTER StaticFiles and BEFORE ReverseProxy so that:
+//   - Known static assets are served directly
+//   - API/auth/ws paths are never intercepted
+class SpaFallbackMiddleware : public serverweb::IMiddleware {
+public:
+    explicit SpaFallbackMiddleware(std::filesystem::path index_path)
+        : index_path_(std::move(index_path)) {}
+
+    void Process(RequestContext& ctx, serverweb::NextFn next) override {
+        // Only intercept GET/HEAD for non-API paths
+        if (ctx.request.method != serverweb::HttpMethod::kGet &&
+            ctx.request.method != serverweb::HttpMethod::kHead) {
+            next();
+            return;
+        }
+        const std::string_view p = ctx.request.path;
+        if (p.starts_with("/api/") || p.starts_with("/auth/") ||
+            p == "/auth" || p.starts_with("/ws") || p == "/health") {
+            next();
+            return;
+        }
+        next();
+        if (!ctx.response.IsSent()) {
+            std::ifstream ifs(index_path_);
+            if (ifs) {
+                std::ostringstream ss;
+                ss << ifs.rdbuf();
+                ctx.response
+                    .ContentType("text/html; charset=utf-8")
+                    .Body(ss.str())
+                    .Send();
+            }
+        }
+    }
+
+private:
+    std::filesystem::path index_path_;
+};
+
 int main() {
     serverweb::WebServerConfig config;
     config.port = ReadPort();
@@ -114,6 +156,7 @@ int main() {
         .index_files = {"index.html"},
     };
     server.Use(std::make_shared<serverweb::middleware::StaticFiles>(opts));
+    server.Use(std::make_shared<SpaFallbackMiddleware>(StaticRoot() / "index.html"));
 
     auto reverse_proxy = std::make_shared<serverweb::middleware::ReverseProxy>(
         serverweb::middleware::ReverseProxyOptions{
