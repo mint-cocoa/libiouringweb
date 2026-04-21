@@ -34,18 +34,7 @@ void WebServer::Use(MiddlewareRef mw) {
 }
 
 void WebServer::Route(HttpMethod method, std::string path, HttpHandler handler) {
-    if (!global_middlewares_.empty()) {
-        auto pipeline = std::make_shared<Pipeline>();
-        for (auto& mw : global_middlewares_) pipeline->Use(mw);
-
-        auto wrapped = [pipeline = std::move(pipeline),
-                        handler = std::move(handler)](RequestContext& ctx) {
-            pipeline->Execute(ctx, [&ctx, &handler]() { handler(ctx); });
-        };
-        router_.Route(method, std::move(path), std::move(wrapped));
-    } else {
-        router_.Route(method, std::move(path), std::move(handler));
-    }
+    router_.Route(method, std::move(path), std::move(handler));
 }
 
 void WebServer::WebSocket(std::string path,
@@ -69,12 +58,26 @@ void WebServer::WebSocket(std::string path,
 }
 
 RouteGroup WebServer::Group(std::string prefix) {
-    return RouteGroup(router_, std::move(prefix), global_middlewares_);
+    return RouteGroup(router_, std::move(prefix));
 }
 
 void WebServer::Start() {
     running_ = true;
     const Router* router = &router_;
+    auto global_pipeline = std::make_shared<Pipeline>();
+    for (const auto& mw : global_middlewares_) {
+        global_pipeline->Use(mw);
+    }
+    RequestDispatcher dispatch_request =
+        [router, global_pipeline](RequestContext& ctx) {
+            if (global_pipeline->Empty()) {
+                router->Dispatch(ctx);
+                return;
+            }
+            global_pipeline->Execute(ctx, [&ctx, router]() {
+                router->Dispatch(ctx);
+            });
+        };
 
     for (std::uint16_t i = 0; i < config_.worker_count; ++i) {
         auto w = std::make_unique<Worker>();
@@ -99,13 +102,14 @@ void WebServer::Start() {
         const auto timeouts = config_.timeouts;
         const auto backpressure = config_.backpressure;
         servercore::io::SessionFactory factory =
-            [router, parser_options, timeouts, backpressure, worker](
+            [dispatch_request, parser_options, timeouts, backpressure, worker](
                      int fd, servercore::ring::IoRing& ring,
                      servercore::buffer::BufferPool& pool,
                      servercore::ContextId)
                 -> servercore::io::SessionRef {
             auto sess = std::make_shared<HttpSession>(
-                fd, ring, pool, *router, backpressure.send_queue_max_pending,
+                fd, ring, pool, dispatch_request,
+                backpressure.send_queue_max_pending,
                 parser_options, timeouts.request);
             sess->SetSessionId(
                 worker->next_session_id.fetch_add(1, std::memory_order_relaxed));

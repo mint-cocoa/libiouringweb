@@ -188,6 +188,45 @@ TEST(StaticFilesIntegration, CachedSmallFileRefreshesAfterModification) {
     EXPECT_EQ(ResponseBody(second), "beta-beta");
 }
 
+TEST(StaticFilesIntegration, ServesWithoutRouteRegistration) {
+    constexpr std::uint16_t kPort = 19884;
+
+    auto tmp = fs::temp_directory_path() /
+               ("libio_static_no_route_" + std::to_string(::getpid()));
+    std::error_code ec;
+    fs::remove_all(tmp, ec);
+    fs::create_directories(tmp, ec);
+    ASSERT_FALSE(ec) << ec.message();
+
+    {
+        std::ofstream(tmp / "asset.txt") << "served-without-route";
+    }
+
+    serverweb::WebServerConfig config;
+    config.port = kPort;
+    config.worker_count = 1;
+    config.ring.io_timeout = 1ms;
+
+    serverweb::WebServer server(config);
+    server.Use(std::make_shared<StaticFiles>(
+        serverweb::middleware::StaticFilesOptions{
+            .root = tmp,
+            .prefix = "/static",
+        }));
+    server.Start();
+    std::this_thread::sleep_for(200ms);
+
+    const auto response = ExchangeRequest(
+        kPort,
+        "GET /static/asset.txt HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+
+    server.Stop();
+    fs::remove_all(tmp, ec);
+
+    ASSERT_NE(response.find("200 OK"), std::string::npos);
+    EXPECT_EQ(ResponseBody(response), "served-without-route");
+}
+
 TEST(StaticFilesIntegration, HeadReturnsLengthWithoutBody) {
     constexpr std::uint16_t kPort = 19879;
 

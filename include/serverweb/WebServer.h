@@ -88,7 +88,8 @@ public:
     explicit WebServer(const WebServerConfig& config);
     ~WebServer();
 
-    // Global middleware (must be called before route registration)
+    // Global middleware runs before route dispatch, including unmatched paths.
+    // Middleware may short-circuit and send a response directly.
     void Use(MiddlewareRef mw);
 
     // Route registration (must be called before Start)

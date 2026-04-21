@@ -61,12 +61,12 @@ ParseErrorResponse MapParseError(HttpParseStatus s) {
 
 HttpSession::HttpSession(int fd, servercore::ring::IoRing& ring,
                          servercore::buffer::BufferPool& pool,
-                         const Router& router,
+                         RequestDispatcher dispatcher,
                          std::uint32_t send_queue_max_pending,
                          HttpParserOptions parser_options,
                          std::chrono::milliseconds request_timeout)
     : Session(fd, ring, pool, send_queue_max_pending)
-    , router_(router)
+    , dispatcher_(std::move(dispatcher))
     , parser_(parser_options)
     , request_timeout_(request_timeout) {
     if (request_timeout_.count() > 0)
@@ -420,7 +420,7 @@ bool HttpSession::HandleRequest(HttpRequest& request) {
         .remote_addr = RemoteAddr(),
         .request_id = request.request_id,
     };
-    router_.Dispatch(ctx);
+    dispatcher_(ctx);
 
     if (!response.IsSent()) response.Send();
 

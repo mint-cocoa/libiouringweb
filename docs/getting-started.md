@@ -8,7 +8,7 @@ and start with the public package surface.
 - Linux with `io_uring` support
 - CMake 3.16+
 - GCC 13+ or Clang 17+
-- System packages:
+- system packages:
   - `liburing-dev`
   - `libssl-dev`
 
@@ -19,7 +19,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
 ```
 
-To install the package locally:
+Install locally:
 
 ```bash
 cmake --install build --prefix /tmp/libiouring-install
@@ -91,10 +91,29 @@ cmake -S . -B build-examples \
 cmake --build build-examples --target hello_http rest_json static_files sse websocket_echo -j$(nproc)
 ```
 
+## Demo server
+
+Build the separate demo app with:
+
+```bash
+cmake -S . -B build-demo \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_DEMO_APPS=ON \
+  -DLIBURINGWEB_BUILD_TESTS=OFF
+cmake --build build-demo --target demo_server -j$(nproc)
+```
+
+Run it with:
+
+```bash
+./build-demo/bin/demo_server
+```
+
 ## Where to go next
 
-- Demo API reference: `docs/api-reference.md`
-- Architecture and runtime notes: `docs/runtime-architecture.md`
-- API and behavior contract: `docs/http-framework-contract.md`
+- Package API reference: `docs/api-reference.md`
 - Framework guide: `docs/framework-guide.md`
+- Demo server guide: `docs/demo-server.md`
+- Runtime architecture: `docs/runtime-architecture.md`
+- HTTP contract: `docs/http-framework-contract.md`
 - Benchmarks: `docs/benchmarks/http-baseline/README.md`
