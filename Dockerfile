@@ -1,3 +1,13 @@
+FROM node:20-bookworm-slim AS frontend-build
+
+WORKDIR /app
+
+COPY standalone-frontend/package.json standalone-frontend/package-lock.json /app/standalone-frontend/
+RUN cd /app/standalone-frontend && npm ci
+
+COPY . /app
+RUN cd /app/standalone-frontend && npm run build
+
 FROM ubuntu:24.04
 
 RUN apt-get update \
@@ -15,6 +25,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY . /app
+COPY --from=frontend-build /app/apps/edge/public /app/apps/edge/public
 
 RUN rm -rf build-demo \
     && cmake -S . -B build-demo \
